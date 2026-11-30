@@ -166,7 +166,7 @@ fn compare_surface(
   let mut added_face_count = 0
   let mut removed_face_count = 0
   let mut changed_face_count = 0
-  for id in sorted_keys(old_points, new_points) {
+  for id in comparison_keys(old_points, new_points, ordered=limit > 0) {
     match (old_points.get(id), new_points.get(id)) {
       (None, Some(_)) => {
         added_point_count += 1
@@ -192,7 +192,7 @@ fn compare_surface(
       (None, None) => ()
     }
   }
-  for key in sorted_keys(old_faces, new_faces) {
+  for key in comparison_keys(old_faces, new_faces, ordered=budget.remaining > 0) {
     let (a, b, c) = key
     match (old_faces.get(key), new_faces.get(key)) {
       (None, Some(_)) => {
@@ -262,15 +262,21 @@ fn compare_surface(
 }
 
 ///|
-fn[K : Compare + Hash + Eq, V] sorted_keys(
+fn[K : Compare + Hash + Eq, V] comparison_keys(
   before : Map[K, V],
   after : Map[K, V],
-) -> Array[K] {
-  let keys = []
-  before.each(fn(key, _) { keys.push(key) })
-  after.each(fn(key, _) { if !before.contains(key) { keys.push(key) } })
-  keys.sort()
-  keys
+  ordered~ : Bool,
+) -> Iter[K] {
+  let keys = before
+    .keys()
+    .concat(after.keys().filter(fn(key) { !before.contains(key) }))
+  if ordered {
+    let sorted = keys.to_array()
+    sorted.sort()
+    sorted.iter()
+  } else {
+    keys
+  }
 }
 
 ///|
@@ -299,7 +305,7 @@ pub fn compare_terrain(
   let old_surfaces = compare_surface_index(before, "before")
   let new_surfaces = compare_surface_index(after, "after")
   let surfaces = []
-  for name in sorted_keys(old_surfaces, new_surfaces) {
+  for name in comparison_keys(old_surfaces, new_surfaces, ordered=true) {
     surfaces.push(
       compare_surface(
         name,
