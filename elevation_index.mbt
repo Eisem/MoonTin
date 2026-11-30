@@ -52,18 +52,18 @@ priv struct IndexTriangle {
 
 ///|
 priv enum SampleTree {
-  Leaf(SampleBounds, Array[IndexTriangle])
+  Leaf(SampleBounds, ArrayView[IndexTriangle])
   Branch(SampleBounds, SampleTree, SampleTree)
 }
 
 ///|
-fn SampleTree::build(entries : Array[IndexTriangle]) -> SampleTree {
+fn SampleTree::build(entries : MutArrayView[IndexTriangle]) -> SampleTree {
   let mut bounds = entries[0].bounds
   for entry in entries[1:] {
     bounds = bounds.union(entry.bounds)
   }
   if entries.length() <= 12 {
-    return Leaf(bounds, entries)
+    return Leaf(bounds, entries[:])
   }
   let split_north = bounds.max_north - bounds.min_north >=
     bounds.max_east - bounds.min_east
@@ -83,8 +83,8 @@ fn SampleTree::build(entries : Array[IndexTriangle]) -> SampleTree {
   let middle = entries.length() / 2
   Branch(
     bounds,
-    SampleTree::build(entries[:middle].to_owned()),
-    SampleTree::build(entries[middle:].to_owned()),
+    SampleTree::build(entries.mut_view(end=middle)),
+    SampleTree::build(entries.mut_view(start=middle)),
   )
 }
 
@@ -146,7 +146,7 @@ pub fn build_elevation_index(
     root: if entries.is_empty() {
       None
     } else {
-      Some(SampleTree::build(entries))
+      Some(SampleTree::build(entries.mut_view()))
     },
   }
 }
