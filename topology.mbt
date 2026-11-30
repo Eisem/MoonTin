@@ -69,34 +69,6 @@ fn SurfaceTopology::add_edge(
 }
 
 ///|
-fn SurfaceTopology::check_edges(
-  self : SurfaceTopology,
-  emit : (Rule, Int32?, Array[String], Array[Int32]) -> Unit,
-) -> Unit {
-  self.edges.each(fn(edge, uses) {
-    let (a, b) = edge
-    if uses.length() > 2 {
-      emit(
-        NonManifoldEdge,
-        Some(uses[2].face_number),
-        [a, b],
-        uses.filter_map(fn(usage) {
-          if usage.face_number == uses[2].face_number {
-            None
-          } else {
-            Some(usage.face_number)
-          }
-        }),
-      )
-    } else if uses.length() == 2 && uses[0].forward == uses[1].forward {
-      emit(SharedEdgeDirection, Some(uses[1].face_number), [a, b], [
-        uses[0].face_number,
-      ])
-    }
-  })
-}
-
-///|
 fn SurfaceTopology::summarize(self : SurfaceTopology) -> (Int32, Int32) {
   let mut highest_face = 0
   self.faces.each(fn(_, number) { highest_face = highest_face.max(number) })

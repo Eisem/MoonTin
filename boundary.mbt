@@ -11,7 +11,7 @@ priv struct BoundarySummary {
 }
 
 ///|
-fn SurfaceTopology::check_boundary(
+fn SurfaceTopology::check_edges_and_boundary(
   self : SurfaceTopology,
   emit : (Rule, Int32?, Array[String], Array[Int32]) -> Unit,
 ) -> BoundarySummary {
@@ -25,6 +25,22 @@ fn SurfaceTopology::check_boundary(
     } else if uses.length() > 2 {
       nonmanifold_vertices[a] = true
       nonmanifold_vertices[b] = true
+      emit(
+        NonManifoldEdge,
+        Some(uses[2].face_number),
+        [a, b],
+        uses.filter_map(fn(usage) {
+          if usage.face_number == uses[2].face_number {
+            None
+          } else {
+            Some(usage.face_number)
+          }
+        }),
+      )
+    } else if uses.length() == 2 && uses[0].forward == uses[1].forward {
+      emit(SharedEdgeDirection, Some(uses[1].face_number), [a, b], [
+        uses[0].face_number,
+      ])
     }
   })
   let visited : Map[String, Bool] = Map([])

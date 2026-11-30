@@ -179,8 +179,7 @@ fn validate_surface(
       }
     }
   }
-  topology.check_edges(emit_face)
-  let boundary = topology.check_boundary(emit_face)
+  let boundary = topology.check_edges_and_boundary(emit_face)
   summarize_surface(
     surface,
     surface_number,
