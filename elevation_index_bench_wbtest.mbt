@@ -44,6 +44,19 @@ test "elevation index on a 100 by 100 TIN" (bench : @bench.T) {
     let built = try! build_elevation_index(terrain)
     bench.keep(built)
   })
+  let controls : Array[SurveyPoint] = Array::makei(100, fn(i) {
+    let northing = (i / 10).to_double() + 0.25
+    let easting = (i % 10).to_double() + 0.25
+    {
+      id: i.to_string(),
+      northing,
+      easting,
+      elevation: 2.0 * northing + easting,
+    }
+  })
+  bench.bench(name="100 clustered survey points", fn() {
+    bench.keep(try! check_survey_points(terrain, controls[:], 0.0))
+  })
   bench.bench(name="100 direct queries", fn() {
     for query in queries {
       let (north, east) = query

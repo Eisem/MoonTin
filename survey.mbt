@@ -164,26 +164,25 @@ fn survey_candidate_points(
   let a = triangle.a
   let b = triangle.b
   let c = triangle.c
-  let north_start = survey_index_bound(
-    northing_index,
-    a.northing.min(b.northing).min(c.northing),
-    false,
-  )
-  let north_end = survey_index_bound(
-    northing_index,
-    a.northing.max(b.northing).max(c.northing),
-    true,
-  )
-  let east_start = survey_index_bound(
-    easting_index,
-    a.easting.min(b.easting).min(c.easting),
-    false,
-  )
-  let east_end = survey_index_bound(
-    easting_index,
-    a.easting.max(b.easting).max(c.easting),
-    true,
-  )
+  let min_north = a.northing.min(b.northing).min(c.northing)
+  let max_north = a.northing.max(b.northing).max(c.northing)
+  if min_north > northing_index[northing_index.length() - 1].coordinate ||
+    max_north < northing_index[0].coordinate {
+    return northing_index[:0]
+  }
+  let min_east = a.easting.min(b.easting).min(c.easting)
+  let max_east = a.easting.max(b.easting).max(c.easting)
+  if min_east > easting_index[easting_index.length() - 1].coordinate ||
+    max_east < easting_index[0].coordinate {
+    return easting_index[:0]
+  }
+  let north_start = survey_index_bound(northing_index, min_north, false)
+  let north_end = survey_index_bound(northing_index, max_north, true)
+  if north_start == north_end {
+    return northing_index[:0]
+  }
+  let east_start = survey_index_bound(easting_index, min_east, false)
+  let east_end = survey_index_bound(easting_index, max_east, true)
   if north_end - north_start <= east_end - east_start {
     northing_index[north_start:north_end]
   } else {
