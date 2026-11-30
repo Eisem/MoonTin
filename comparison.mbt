@@ -100,9 +100,7 @@ fn compare_faces(
         )
       }
     }
-    let sorted = [a, b, c]
-    sorted.sort()
-    let key = (sorted[0], sorted[1], sorted[2])
+    let key = sorted_face_key(a, b, c)
     if a == b || b == c || a == c || faces.contains(key) {
       raise InvalidComparison(
         "surface '\{surface.name}': repeated vertices or duplicate face at #\{index + 1}",

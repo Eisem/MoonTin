@@ -16,6 +16,22 @@ fn SurfaceTopology::new() -> SurfaceTopology {
 }
 
 ///|
+fn sorted_face_key(
+  a : String,
+  b : String,
+  c : String,
+) -> (String, String, String) {
+  let (lo, hi) = if a <= b { (a, b) } else { (b, a) }
+  if c <= lo {
+    (c, lo, hi)
+  } else if c >= hi {
+    (lo, hi, c)
+  } else {
+    (lo, c, hi)
+  }
+}
+
+///|
 fn SurfaceTopology::add_face(
   self : SurfaceTopology,
   vertices : (String, String, String),
@@ -23,11 +39,10 @@ fn SurfaceTopology::add_face(
   emit : (Rule, Int32?, Array[String], Array[Int32]) -> Unit,
 ) -> Bool {
   let (a, b, c) = vertices
-  let ids = [a, b, c]
-  ids.sort()
-  let key = (ids[0], ids[1], ids[2])
+  let key = sorted_face_key(a, b, c)
   if self.faces.get(key) is Some(first) {
-    emit(DuplicateFace, Some(face_number), ids, [first])
+    let (lo, mid, hi) = key
+    emit(DuplicateFace, Some(face_number), [lo, mid, hi], [first])
     return false
   }
   self.faces[key] = face_number
