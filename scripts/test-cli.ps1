@@ -156,6 +156,8 @@ try {
     Assert-Equal $gridReport.uncovered_cells 1 'Grid uncovered nodes'
     Assert-Equal $gridReport.cells[2].max_elevation 11.5 'Grid indexed elevation'
     Assert-Equal ($null -eq $gridReport.cells[3].min_elevation) $true 'Grid no-data elevation'
+    $gridText = Invoke-MoonTin @('grid', 'examples/terrain.xml', '100', '200', '2', '2', '0.75', '0.75') 0
+    Assert-Equal $gridText.Stdout "Grid: $($gridReport.covered_cells) covered, $($gridReport.uncovered_cells) uncovered, $($gridReport.overlapping_cells) with multiple triangle hits." 'Grid text and JSON summary agree'
 
     $gridCsv = Invoke-MoonTin @('grid', 'examples/terrain.xml', '100', '200', '2', '70', '0.75', '0.75', '--format', 'csv') 0
     Assert-Equal (($gridCsv.Stdout -split "`n").Count) 141 'Grid CSV headers and rows across batches'
@@ -207,7 +209,7 @@ try {
     Assert-Equal ([string]::IsNullOrWhiteSpace($badStream.Stdout)) $true 'Invalid JSONL stdout'
     Assert-Equal ($badStream.Stderr -match 'tolerance must be finite and nonnegative') $true 'Invalid JSONL tolerance'
 
-    Write-Output 'MoonTIN CLI integration checks passed (37 cases).'
+    Write-Output 'MoonTIN CLI integration checks passed (38 cases).'
 } finally {
     Remove-Item -LiteralPath $stderrPath, $emptyPath
     Pop-Location

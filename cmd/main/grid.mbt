@@ -35,18 +35,41 @@ async fn grid_file(
     terrain,
     surface_name?=options.surface,
   )
-  if options.format is Csv {
-    return write_grid_csv(index, spec)
+  match options.format {
+    Csv => write_grid_csv(index, spec)
+    Json => {
+      let grid = index.sample_grid(spec)
+      println(grid.to_json().stringify())
+      if grid.covered_cells == 0 {
+        1
+      } else {
+        0
+      }
+    }
+    _ => write_grid_summary(index, spec)
   }
-  let grid = index.sample_grid(spec)
-  if options.format is Json {
-    println(grid.to_json().stringify())
-  } else {
-    println(
-      "Grid: \{grid.covered_cells} covered, \{grid.uncovered_cells} uncovered, \{grid.overlapping_cells} with multiple triangle hits.",
-    )
-  }
-  if grid.covered_cells == 0 {
+}
+
+///|
+fn write_grid_summary(
+  index : @moontin.ElevationIndex,
+  spec : @moontin.ElevationGridSpec,
+) -> Int32 raise @moontin.SamplingError {
+  let mut covered = 0
+  let mut overlapping = 0
+  index.visit_grid_cells(spec, fn(cell) {
+    if cell.hit_count > 0 {
+      covered += 1
+    }
+    if cell.hit_count > 1 {
+      overlapping += 1
+    }
+  })
+  let uncovered = spec.rows * spec.columns - covered
+  println(
+    "Grid: \{covered} covered, \{uncovered} uncovered, \{overlapping} with multiple triangle hits.",
+  )
+  if covered == 0 {
     1
   } else {
     0
