@@ -35,5 +35,19 @@ jobs:
         run: moon test --target native
       - name: Verify CLI workflows
         run: pwsh -NoProfile -File scripts/test-cli.ps1
+      - name: Read exported terrain with GDAL
+        if: matrix.toolchain == 'latest'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y python3-gdal
+          moon run --target native cmd/main -- export examples/terrain.xml --format wkt > "$RUNNER_TEMP/terrain.wkt"
+          /usr/bin/python3 - "$RUNNER_TEMP/terrain.wkt" <<'PY'
+          import pathlib, sys
+          from osgeo import ogr
+          tin = ogr.CreateGeometryFromWkt(pathlib.Path(sys.argv[1]).read_text())
+          assert tin.GetGeometryName() == "TIN" and tin.GetGeometryCount() == 1
+          ring = tin.GetGeometryRef(0).GetGeometryRef(0)
+          assert ring.GetPoints() == [(200, 100, 10), (201, 100, 11), (200, 101, 12), (200, 100, 10)]
+          PY
       - name: Build Mooncakes archive
         run: moon package
