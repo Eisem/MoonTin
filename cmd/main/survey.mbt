@@ -51,7 +51,7 @@ async fn survey_file(
     tolerance,
     surface_name?=options.surface,
   )
-  if options.json {
+  if options.format is Json {
     println(report.to_json().stringify())
   } else {
     for result in report.results {

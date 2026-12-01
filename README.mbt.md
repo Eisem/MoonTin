@@ -136,7 +136,10 @@ moon run cmd/main -- rewrite examples/terrain.xml --timestamp 2026-11-21 09:00:0
 
 ```sh
 moon run cmd/main -- grid examples/terrain.xml 100 200 2 2 0.75 0.75 --format json
+moon run cmd/main -- grid examples/terrain.xml 100 200 2 2 0.75 0.75 --format csv > elevation-points.csv
 ```
+
+CSV 按行优先顺序输出，每个网格节点占一行。用 `easting` 和 `northing` 作为 GIS 点图层的 X、Y 列，并指定源坐标系。`row` 和 `column` 从 0 开始。`hit_count` 为 0 时两列高程为空，多面覆盖时保留最小和最大高程。选用 CSV 时，CLI 分批输出，MoonBit 调用方也可以用 `ElevationIndex::visit_grid_cells` 逐个处理节点。
 
 参数依次为 Northing 起点、Easting 起点、行数、列数和两个方向的正间距。输出按行排列，行列序号从 0 开始，单次最多采样 100,000 个节点。无覆盖节点的高程为 `null`。多面命中的节点保留命中数和高程范围，便于识别重叠曲面或共享边。退出码 `0` 表示至少一个节点有覆盖，`1` 表示全部无覆盖，`2` 表示输入错误。
 

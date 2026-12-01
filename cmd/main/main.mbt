@@ -220,7 +220,7 @@ async fn main {
         grid_file(
           path,
           parse_grid_spec(north, east, rows, columns, north_step, east_step),
-          parse_sample_options(options),
+          parse_sample_options(options, allow_csv=true),
         )
       [_, "sample", path, north, east, .. options] =>
         sample_file(path, north, east, parse_sample_options(options))
@@ -252,7 +252,7 @@ async fn main {
           "       moontin grid-diff <before.xml> <after.xml> <north> <east> <rows> <columns> <north-step> <east-step> <tolerance> [--surface NAME] [--format text|json|jsonl]",
         )
         eprintln(
-          "       moontin grid <terrain.xml> <north> <east> <rows> <columns> <north-step> <east-step> [--surface NAME] [--format text|json]",
+          "       moontin grid <terrain.xml> <north> <east> <rows> <columns> <north-step> <east-step> [--surface NAME] [--format text|json|csv]",
         )
         eprintln(
           "       moontin sample <terrain.xml> <northing> <easting> [--surface NAME] [--format text|json]",

@@ -112,6 +112,28 @@ fn ElevationIndex::sample_grid_cell(
 }
 
 ///|
+/// Validates the grid before visiting its cells in row-major order.
+pub fn ElevationIndex::visit_grid_cells(
+  self : ElevationIndex,
+  spec : ElevationGridSpec,
+  visit : (ElevationGridCell) -> Unit,
+) -> Unit raise SamplingError {
+  check_grid_spec(spec)
+  self.visit_valid_grid_cells(spec, visit)
+}
+
+///|
+fn ElevationIndex::visit_valid_grid_cells(
+  self : ElevationIndex,
+  spec : ElevationGridSpec,
+  visit : (ElevationGridCell) -> Unit,
+) -> Unit raise SamplingError {
+  spec.visit_nodes(fn(row, column, northing, easting) {
+    visit(self.sample_grid_cell(row, column, northing, easting))
+  })
+}
+
+///|
 /// Samples grid nodes in row-major order. When multiple faces cover a node,
 /// the result retains the elevation range and the full number of hits.
 pub fn ElevationIndex::sample_grid(
@@ -122,8 +144,7 @@ pub fn ElevationIndex::sample_grid(
   let cells = Array(capacity=spec.rows * spec.columns)
   let mut covered_cells = 0
   let mut overlapping_cells = 0
-  spec.visit_nodes(fn(row, column, northing, easting) {
-    let cell = self.sample_grid_cell(row, column, northing, easting)
+  self.visit_valid_grid_cells(spec, fn(cell) {
     if cell.hit_count > 0 {
       covered_cells += 1
       if cell.hit_count > 1 {

@@ -182,6 +182,7 @@ pub struct ElevationIndex {
 pub fn ElevationIndex::profile(Self, (Double, Double), (Double, Double)) -> ElevationProfile raise SamplingError
 pub fn ElevationIndex::sample(Self, Double, Double) -> ElevationSample raise SamplingError
 pub fn ElevationIndex::sample_grid(Self, ElevationGridSpec) -> ElevationGrid raise SamplingError
+pub fn ElevationIndex::visit_grid_cells(Self, ElevationGridSpec, (ElevationGridCell) -> Unit) -> Unit raise SamplingError
 
 pub struct ElevationProfile {
   length : Double

@@ -1,18 +1,25 @@
 ///|
+priv enum SampleFormat {
+  Text
+  Json
+  JsonLines
+  Csv
+}
+
+///|
 priv struct SampleOptions {
   surface : String?
-  json : Bool
-  jsonl : Bool
+  format : SampleFormat
 }
 
 ///|
 fn parse_sample_options(
   args : ArrayView[String],
   allow_jsonl~ : Bool = false,
+  allow_csv~ : Bool = false,
 ) -> SampleOptions raise {
   let mut surface = None
-  let mut json = false
-  let mut jsonl = false
+  let mut format = Text
   for rest = args {
     match rest {
       [] => break
@@ -21,24 +28,25 @@ fn parse_sample_options(
         continue tail
       }
       ["--format", "json", .. tail] => {
-        json = true
-        jsonl = false
+        format = Json
         continue tail
       }
       ["--format", "text", .. tail] => {
-        json = false
-        jsonl = false
+        format = Text
         continue tail
       }
       ["--format", "jsonl", .. tail] if allow_jsonl => {
-        json = false
-        jsonl = true
+        format = JsonLines
+        continue tail
+      }
+      ["--format", "csv", .. tail] if allow_csv => {
+        format = Csv
         continue tail
       }
       [option, ..] => raise InvalidOption("invalid option: \{option}")
     }
   }
-  { surface, json, jsonl, }
+  { surface, format, }
 }
 
 ///|
@@ -64,7 +72,7 @@ async fn sample_file(
     easting,
     surface_name?=options.surface,
   )
-  if options.json {
+  if options.format is Json {
     println(sample.to_json().stringify())
   } else if sample.hits.is_empty() {
     println(

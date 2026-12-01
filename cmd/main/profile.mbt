@@ -22,7 +22,7 @@ async fn profile_file(
     end,
     surface_name?=options.surface,
   )
-  if options.json {
+  if options.format is Json {
     println(profile.to_json().stringify())
   } else {
     println("Profile length: \{profile.length}")

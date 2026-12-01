@@ -35,8 +35,11 @@ async fn grid_file(
     terrain,
     surface_name?=options.surface,
   )
+  if options.format is Csv {
+    return write_grid_csv(index, spec)
+  }
   let grid = index.sample_grid(spec)
-  if options.json {
+  if options.format is Json {
     println(grid.to_json().stringify())
   } else {
     println(
@@ -47,6 +50,51 @@ async fn grid_file(
     1
   } else {
     0
+  }
+}
+
+///|
+fn write_grid_csv(
+  index : @moontin.ElevationIndex,
+  spec : @moontin.ElevationGridSpec,
+) -> Int32 raise @moontin.SamplingError {
+  let output = StringBuilder()
+  output.write_string(
+    "row,column,easting,northing,hit_count,min_elevation,max_elevation",
+  )
+  let mut covered = false
+  let mut pending_rows = 0
+  index.visit_grid_cells(spec, fn(cell) {
+    if cell.hit_count > 0 {
+      covered = true
+    }
+    if !output.is_empty() {
+      output.write_char('\n')
+    }
+    output.write_string(
+      "\{cell.row},\{cell.column},\{cell.easting},\{cell.northing},\{cell.hit_count},",
+    )
+    if cell.min_elevation is Some(minimum) {
+      output.write_string(minimum.to_string())
+    }
+    output.write_char(',')
+    if cell.max_elevation is Some(maximum) {
+      output.write_string(maximum.to_string())
+    }
+    pending_rows += 1
+    if pending_rows == 128 {
+      println(output.to_string())
+      output.reset()
+      pending_rows = 0
+    }
+  })
+  if pending_rows > 0 {
+    println(output.to_string())
+  }
+  if covered {
+    0
+  } else {
+    1
   }
 }
 
@@ -68,9 +116,9 @@ async fn grid_diff_files(
     after,
     surface_name?=options.surface,
   )
-  let review = if options.jsonl {
+  let review = if options.format is JsonLines {
     write_grid_delta_lines(before_index, after_index, spec, tolerance).needs_review()
-  } else if options.json {
+  } else if options.format is Json {
     let report = @moontin.compare_elevation_grids(
       before_index,
       after_index,

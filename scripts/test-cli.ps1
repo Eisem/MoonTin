@@ -157,6 +157,18 @@ try {
     Assert-Equal $gridReport.cells[2].max_elevation 11.5 'Grid indexed elevation'
     Assert-Equal ($null -eq $gridReport.cells[3].min_elevation) $true 'Grid no-data elevation'
 
+    $gridCsv = Invoke-MoonTin @('grid', 'examples/terrain.xml', '100', '200', '2', '70', '0.75', '0.75', '--format', 'csv') 0
+    Assert-Equal (($gridCsv.Stdout -split "`n").Count) 141 'Grid CSV headers and rows across batches'
+    $gridRows = @($gridCsv.Stdout | ConvertFrom-Csv)
+    Assert-Equal $gridRows[70].northing '100.75' 'Grid CSV row-major order'
+    Assert-Equal $gridRows[70].max_elevation '11.5' 'Grid CSV elevation'
+    Assert-Equal $gridRows[71].hit_count '0' 'Grid CSV uncovered node'
+    Assert-Equal $gridRows[71].min_elevation '' 'Grid CSV empty elevation'
+    $emptyCsv = Invoke-MoonTin @('grid', 'examples/terrain.xml', '0', '0', '1', '1', '1', '1', '--format', 'csv') 1
+    Assert-Equal (@($emptyCsv.Stdout | ConvertFrom-Csv)[0].hit_count) '0' 'Grid CSV no coverage exit'
+    $invalidCsv = Invoke-MoonTin @('grid', 'examples/terrain.xml', '100', '200', '0', '1', '1', '1', '--format', 'csv') 2
+    Assert-Equal $invalidCsv.Stdout '' 'Invalid grid CSV emits no header'
+
     $invalidGrid = Invoke-MoonTin @('grid', 'examples/terrain.xml', '100', '200', '1001', '100', '1', '1') 2
     Assert-Equal ($invalidGrid.Stderr -match '100000 nodes') $true 'Grid node limit'
 
@@ -195,7 +207,7 @@ try {
     Assert-Equal ([string]::IsNullOrWhiteSpace($badStream.Stdout)) $true 'Invalid JSONL stdout'
     Assert-Equal ($badStream.Stderr -match 'tolerance must be finite and nonnegative') $true 'Invalid JSONL tolerance'
 
-    Write-Output 'MoonTIN CLI integration checks passed (34 cases).'
+    Write-Output 'MoonTIN CLI integration checks passed (37 cases).'
 } finally {
     Remove-Item -LiteralPath $stderrPath, $emptyPath
     Pop-Location
