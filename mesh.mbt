@@ -218,3 +218,35 @@ pub fn TerrainMesh::encode(self : TerrainMesh, format : MeshFormat) -> String {
   }
   output.to_string()
 }
+
+///|
+/// Encodes visible mesh faces as a three-dimensional WKT TIN in mesh coordinates.
+/// Coordinates are easting, northing and elevation; the caller supplies the CRS.
+pub fn TerrainMesh::to_wkt(self : TerrainMesh) -> String {
+  if self.faces.is_empty() {
+    return "TIN Z EMPTY"
+  }
+  let output = StringBuilder()
+  output.write_string("TIN Z (")
+  for i, face in self.faces {
+    if i > 0 {
+      output.write_string(", ")
+    }
+    output.write_string("((")
+    let (a, b, c) = face.vertices
+    for j in 0..<4 {
+      if j > 0 {
+        output.write_string(", ")
+      }
+      let v = self.vertices[match j {
+          1 => b
+          2 => c
+          _ => a
+        }]
+      output.write_string("\{v.easting} \{v.northing} \{v.elevation}")
+    }
+    output.write_string("))")
+  }
+  output.write_string(")")
+  output.to_string()
+}

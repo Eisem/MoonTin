@@ -78,6 +78,16 @@ moon run cmd/main -- export examples/terrain.xml --format ply --local-origin > t
 
 支持 OBJ 和 ASCII PLY，坐标轴依次为 Easting、Northing、Elevation。导出保留可见面的顶点顺序，以曲面为单位重用同一测点。OBJ 分组和 PLY 面属性记录曲面序号，PLY 还保留面序号。`--local-origin` 减去首个可见面首点的坐标，并在文件注释记录原点。
 
+### 将 LandXML 曲面送入 PostGIS
+
+GIS 数据管道可以用 `build_mesh(...).to_wkt()` 导出三维几何，也可以直接调用 CLI：
+
+```sh
+moon run cmd/main -- export examples/terrain.xml --surface "Existing Ground" --format wkt > terrain.wkt
+```
+
+示例输出为 `TIN Z (((200 100 10, 201 100 11, 200 101 12, 200 100 10)))`。在 PostgreSQL 客户端中，将 WKT 作为文本参数绑定到 `SELECT ST_GeomFromText($1, $2)`，第二个参数填写已核实的源坐标系 SRID。导出沿用原坐标和单位。WKT 仅包含几何，曲面名、面编号和单位应另存为属性。若启用 `--local-origin`，结果使用局部坐标，入库前需恢复原点。
+
 ## 批量验收测点高程
 
 ```sh

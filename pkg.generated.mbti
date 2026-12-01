@@ -460,6 +460,7 @@ pub struct TerrainMesh {
   origin : MeshVertex
 }
 pub fn TerrainMesh::encode(Self, MeshFormat) -> String
+pub fn TerrainMesh::to_wkt(Self) -> String
 
 pub struct VolumeReport {
   reference : ReferencePlane

@@ -1,14 +1,16 @@
 ///|
 priv struct MeshOptions {
   surface : String?
-  format : @moontin.MeshFormat
+  encode : (@moontin.TerrainMesh) -> String
   local_origin : Bool
 }
 
 ///|
 fn parse_mesh_options(args : ArrayView[String]) -> MeshOptions raise {
   let mut surface = None
-  let mut format : @moontin.MeshFormat = Obj
+  let mut encode : (@moontin.TerrainMesh) -> String = fn(mesh) {
+    mesh.encode(Obj)
+  }
   let mut local_origin = false
   for rest = args {
     match rest {
@@ -18,11 +20,15 @@ fn parse_mesh_options(args : ArrayView[String]) -> MeshOptions raise {
         continue tail
       }
       ["--format", "obj", .. tail] => {
-        format = Obj
+        encode = fn(mesh) { mesh.encode(Obj) }
         continue tail
       }
       ["--format", "ply", .. tail] => {
-        format = Ply
+        encode = fn(mesh) { mesh.encode(Ply) }
+        continue tail
+      }
+      ["--format", "wkt", .. tail] => {
+        encode = fn(mesh) { mesh.to_wkt() }
         continue tail
       }
       ["--local-origin", .. tail] => {
@@ -32,7 +38,7 @@ fn parse_mesh_options(args : ArrayView[String]) -> MeshOptions raise {
       [option, ..] => raise InvalidOption("invalid export option: \{option}")
     }
   }
-  { surface, format, local_origin, }
+  { surface, encode, local_origin, }
 }
 
 ///|
@@ -43,6 +49,6 @@ async fn export_mesh(path : String, options : MeshOptions) -> Int32 {
     surface_name?=options.surface,
     local_origin=options.local_origin,
   )
-  println(mesh.encode(options.format).trim_end().to_owned())
+  println((options.encode)(mesh).trim_end().to_owned())
   0
 }
