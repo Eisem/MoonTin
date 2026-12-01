@@ -461,6 +461,7 @@ pub struct TerrainMesh {
 }
 pub fn TerrainMesh::encode(Self, MeshFormat) -> String
 pub fn TerrainMesh::to_wkt(Self) -> String
+pub fn TerrainMesh::visit_wkt_csv_lines(Self, (String) -> Unit) -> Unit
 
 pub struct VolumeReport {
   reference : ReferencePlane

@@ -232,21 +232,49 @@ pub fn TerrainMesh::to_wkt(self : TerrainMesh) -> String {
     if i > 0 {
       output.write_string(", ")
     }
-    output.write_string("((")
-    let (a, b, c) = face.vertices
-    for j in 0..<4 {
-      if j > 0 {
-        output.write_string(", ")
-      }
-      let v = self.vertices[match j {
-          1 => b
-          2 => c
-          _ => a
-        }]
-      output.write_string("\{v.easting} \{v.northing} \{v.elevation}")
-    }
-    output.write_string("))")
+    self.write_triangle_ring(face, output)
   }
   output.write_string(")")
   output.to_string()
+}
+
+///|
+fn TerrainMesh::write_triangle_ring(
+  self : TerrainMesh,
+  face : MeshFace,
+  output : StringBuilder,
+) -> Unit {
+  output.write_string("((")
+  let (a, b, c) = face.vertices
+  for j in 0..<4 {
+    if j > 0 {
+      output.write_string(", ")
+    }
+    let v = self.vertices[match j {
+        1 => b
+        2 => c
+        _ => a
+      }]
+    output.write_string("\{v.easting} \{v.northing} \{v.elevation}")
+  }
+  output.write_string("))")
+}
+
+///|
+/// Emits a CSV header and one row per face, with a TRIANGLE Z WKT column.
+/// Each callback receives one complete line without the terminating newline.
+pub fn TerrainMesh::visit_wkt_csv_lines(
+  self : TerrainMesh,
+  emit : (String) -> Unit,
+) -> Unit {
+  emit("surface_number,landxml_face_number,WKT")
+  for face in self.faces {
+    let output = StringBuilder()
+    output.write_string(
+      "\{face.surface_number},\{face.face_number},\"TRIANGLE Z ",
+    )
+    self.write_triangle_ring(face, output)
+    output.write_string("\"")
+    emit(output.to_string())
+  }
 }

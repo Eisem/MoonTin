@@ -88,6 +88,16 @@ moon run cmd/main -- export examples/terrain.xml --surface "Existing Ground" --f
 
 示例输出为 `TIN Z (((200 100 10, 201 100 11, 200 101 12, 200 100 10)))`。在 PostgreSQL 客户端中，将 WKT 作为文本参数绑定到 `SELECT ST_GeomFromText($1, $2)`，第二个参数填写已核实的源坐标系 SRID。导出沿用原坐标和单位。WKT 仅包含几何，曲面名、面编号和单位应另存为属性。若启用 `--local-origin`，结果使用局部坐标，入库前需恢复原点。
 
+### 按面导出 CSV
+
+```sh
+moon run cmd/main -- export examples/terrain.xml --format csv > terrain.csv
+```
+
+每行包含 `surface_number`、`landxml_face_number` 和 `WKT`。前两列是从 1 开始的源曲面序号和面序号，便于回查验收报告。`WKT` 列保存三维三角形，可作为 GIS 工具的几何列。需要在 MoonBit 中逐行写入文件或传给下游时，可调用 `TerrainMesh::visit_wkt_csv_lines`。回调先收到表头，再按网格面顺序收到每行记录。
+
+CSV 默认保留 Easting、Northing、Elevation 和原单位。导入时填写源坐标系。启用 `--local-origin` 后输出为局部坐标，原点可通过库接口的 `TerrainMesh.origin` 取得。
+
 ## 批量验收测点高程
 
 ```sh

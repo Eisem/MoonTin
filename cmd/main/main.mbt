@@ -243,7 +243,7 @@ async fn main {
           "       moontin survey <terrain.xml> <points.json> <tolerance> [--surface NAME] [--format text|json]",
         )
         eprintln(
-          "       moontin export <terrain.xml> [--surface NAME] [--format obj|ply|wkt] [--local-origin]",
+          "       moontin export <terrain.xml> [--surface NAME] [--format obj|ply|wkt|csv] [--local-origin]",
         )
         eprintln(
           "       moontin profile <terrain.xml> <start-north> <start-east> <end-north> <end-east> [--surface NAME] [--format text|json]",

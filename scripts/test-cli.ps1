@@ -100,6 +100,13 @@ try {
     $wkt = Invoke-MoonTin @('export', 'examples/terrain.xml', '--format', 'wkt') 0
     Assert-Equal $wkt.Stdout 'TIN Z (((200 100 10, 201 100 11, 200 101 12, 200 100 10)))' 'WKT axes and closed triangle'
 
+    $csv = Invoke-MoonTin @('export', 'examples/terrain.xml', '--format', 'csv') 0
+    $rows = @($csv.Stdout | ConvertFrom-Csv)
+    Assert-Equal $rows.Count 1 'CSV face count'
+    Assert-Equal $rows[0].surface_number '1' 'CSV surface number'
+    Assert-Equal $rows[0].landxml_face_number '1' 'CSV source face number'
+    Assert-Equal $rows[0].WKT 'TRIANGLE Z ((200 100 10, 201 100 11, 200 101 12, 200 100 10))' 'CSV triangle geometry'
+
     $ply = Invoke-MoonTin @('export', 'examples/terrain.xml', '--format', 'ply') 0
     Assert-Equal ($ply.Stdout -match '(?m)^element vertex 3$') $true 'PLY vertex count'
     Assert-Equal ($ply.Stdout -match '(?m)^3 0 1 2 1 1$') $true 'PLY face mapping'
@@ -188,7 +195,7 @@ try {
     Assert-Equal ([string]::IsNullOrWhiteSpace($badStream.Stdout)) $true 'Invalid JSONL stdout'
     Assert-Equal ($badStream.Stderr -match 'tolerance must be finite and nonnegative') $true 'Invalid JSONL tolerance'
 
-    Write-Output 'MoonTIN CLI integration checks passed (33 cases).'
+    Write-Output 'MoonTIN CLI integration checks passed (34 cases).'
 } finally {
     Remove-Item -LiteralPath $stderrPath, $emptyPath
     Pop-Location
