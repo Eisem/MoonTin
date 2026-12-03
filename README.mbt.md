@@ -15,6 +15,24 @@ moon update
 
 ## 快速验证
 
+### 在 Node.js 中使用
+
+在仓库根目录执行 `moon build --target js --release js` 会生成 ES 模块和 TypeScript 类型声明。在 Node.js 24 下，从仓库根目录运行以下 ES 模块即可采样：
+
+```js
+import { readFile } from 'node:fs/promises';
+import { sampleLandxml } from './_build/js/release/build/js/js.js';
+
+const xml = await readFile('examples/terrain.xml', 'utf8');
+const result = JSON.parse(sampleLandxml(xml, 100.25, 200.25));
+if (!result.ok) throw new Error(result.error);
+console.log(result.value.hits[0].elevation); // 10.75
+```
+
+`checkLandxml(xml)` 返回验收报告，`sampleLandxml(xml, northing, easting)` 返回所有命中面，`meshWkt(xml)` 返回三维 TIN 的 WKT。三个函数都接收 XML 文本，返回 JSON 字符串。`ok` 表示调用是否成功完成，验收结论见报告中的 `value.status`。每次调用都会解析所传 XML。
+
+### 原生 CLI
+
 ```sh
 moon run cmd/main -- check examples/terrain.xml
 moon run cmd/main -- check examples/missing-point.xml --format json
