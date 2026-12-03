@@ -33,6 +33,14 @@ jobs:
           moon check --target native --warn-list +73
       - name: Run native tests
         run: moon test --target native
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Run JavaScript library and Node.js consumer tests
+        run: |
+          moon test --target js --package eisem/moontin
+          moon build --target js --release js
+          node scripts/test-js.mjs
       - name: Verify CLI workflows
         run: pwsh -NoProfile -File scripts/test-cli.ps1
       - name: Read exported terrain with GDAL
