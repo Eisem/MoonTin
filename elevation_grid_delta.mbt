@@ -60,7 +60,7 @@ fn compare_grid_cell(
         )
       }
       let change = if minimum > tolerance {
-        Raised
+        GridChange::Raised
       } else if maximum < -tolerance {
         Lowered
       } else if minimum >= -tolerance && maximum <= tolerance {
