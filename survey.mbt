@@ -41,6 +41,7 @@ priv struct SurveyHitAccumulator {
   mut max_elevation : Double
   mut worst_error : Double
   mut worst_hit : ElevationHit?
+  mut outside_tolerance : Bool
 }
 
 ///|
@@ -51,6 +52,7 @@ fn SurveyHitAccumulator::new() -> SurveyHitAccumulator {
     max_elevation: 0.0,
     worst_error: 0.0,
     worst_hit: None,
+    outside_tolerance: false,
   }
 }
 
@@ -60,8 +62,20 @@ fn SurveyHitAccumulator::observe(
   point : SurveyPoint,
   triangle : SamplingTriangle,
   elevation : Double,
+  tolerance : Double,
 ) -> Unit {
   let absolute_error = (elevation - point.elevation).abs()
+  if !self.outside_tolerance && absolute_error > tolerance {
+    // Interpolation can round at the scale of the vertices even near zero.
+    let scale = point.elevation
+      .abs()
+      .max(triangle.a.elevation.abs())
+      .max(triangle.b.elevation.abs())
+      .max(triangle.c.elevation.abs())
+    let roundoff = scale * (4.0 * 2.220446049250313e-16)
+    self.outside_tolerance = tolerance <= roundoff ||
+      absolute_error - tolerance > roundoff
+  }
   if self.count == 0 {
     self.min_elevation = elevation
     self.max_elevation = elevation
@@ -86,11 +100,10 @@ fn SurveyHitAccumulator::observe(
 fn SurveyHitAccumulator::result(
   self : SurveyHitAccumulator,
   point : SurveyPoint,
-  tolerance : Double,
 ) -> SurveyResult {
   let status = if self.count == 0 {
     Uncovered
-  } else if self.worst_error > tolerance {
+  } else if self.outside_tolerance {
     OutsideTolerance
   } else {
     Passed
@@ -192,7 +205,8 @@ fn survey_candidate_points(
 
 ///|
 /// Checks measured elevations against every covering visible triangle.
-/// A point passes if all hits are within the absolute elevation tolerance.
+/// The absolute elevation tolerance is inclusive. The comparison allows for
+/// roundoff from interpolation when it is smaller than the tolerance.
 pub fn check_survey_points(
   terrain : Terrain,
   points : ArrayView[SurveyPoint],
@@ -244,7 +258,7 @@ pub fn check_survey_points(
           point.easting,
         )
         is Some(elevation) {
-        hits[index].observe(point, triangle, elevation)
+        hits[index].observe(point, triangle, elevation, tolerance)
       }
     }
   })
@@ -253,7 +267,7 @@ pub fn check_survey_points(
   let mut uncovered_count = 0
   let results = []
   for index, point in points {
-    let result = hits[index].result(point, tolerance)
+    let result = hits[index].result(point)
     match result.status {
       Passed => passed_count += 1
       OutsideTolerance => outside_tolerance_count += 1

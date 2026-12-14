@@ -121,6 +121,16 @@ try {
     Assert-Equal $surveyReport.uncovered_count 1 'Survey uncovered count'
     Assert-Equal $surveyReport.results[1].max_absolute_error 0.25 'Survey maximum error'
 
+    $thresholdArgs = @('survey', 'examples/survey-threshold.xml', 'examples/survey-threshold-points.json')
+    $atThreshold = Invoke-MoonTin ($thresholdArgs + @('0.01', '--format', 'json')) 0
+    $atThresholdReport = $atThreshold.Stdout | ConvertFrom-Json
+    Assert-Equal $atThresholdReport.passed_count 2 'Survey passed at one centimeter'
+    Assert-Equal $atThresholdReport.outside_tolerance_count 0 'Survey failures at one centimeter'
+
+    $overThreshold = Invoke-MoonTin ($thresholdArgs + @('0.0099', '--format', 'json')) 1
+    $overThresholdReport = $overThreshold.Stdout | ConvertFrom-Json
+    Assert-Equal $overThresholdReport.outside_tolerance_count 2 'Survey failures above tolerance'
+
     $badSurvey = Invoke-MoonTin @('survey', 'examples/terrain.xml', 'examples/terrain.xml', '0.1') 2
     Assert-Equal ($badSurvey.Stderr -match 'invalid survey points JSON') $true 'Malformed survey file'
 
@@ -209,7 +219,7 @@ try {
     Assert-Equal ([string]::IsNullOrWhiteSpace($badStream.Stdout)) $true 'Invalid JSONL stdout'
     Assert-Equal ($badStream.Stderr -match 'tolerance must be finite and nonnegative') $true 'Invalid JSONL tolerance'
 
-    Write-Output 'MoonTIN CLI integration checks passed (38 cases).'
+    Write-Output 'MoonTIN CLI integration checks passed (40 cases).'
 } finally {
     Remove-Item -LiteralPath $stderrPath, $emptyPath
     Pop-Location

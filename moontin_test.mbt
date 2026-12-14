@@ -252,6 +252,83 @@ test "survey rejects a control point if any overlapping face is outside toleranc
 }
 
 ///|
+test "survey accepts the one-centimeter boundary in both directions" {
+  let source =
+    #|<LandXML xmlns="http://www.landxml.org/schema/LandXML-1.2" version="1.2">
+    #|<Units><Metric linearUnit="meter"/></Units>
+    #|<Surfaces><Surface name="Flat"><Definition surfType="TIN">
+    #|<Pnts><P id="1">0 0 100</P><P id="2">0 1 100</P><P id="3">1 0 100</P></Pnts>
+    #|<Faces><F>1 2 3</F></Faces></Definition></Surface></Surfaces></LandXML>
+  let terrain = @moontin.parse(source)
+  let points : Array[@moontin.SurveyPoint] = [
+    { id: "upper-limit", northing: 0.25, easting: 0.25, elevation: 100.01, },
+    { id: "lower-limit", northing: 0.25, easting: 0.25, elevation: 99.99, },
+    { id: "inside", northing: 0.25, easting: 0.25, elevation: 100.0099, },
+    { id: "above", northing: 0.25, easting: 0.25, elevation: 100.0101, },
+    { id: "below", northing: 0.25, easting: 0.25, elevation: 99.9899, },
+  ]
+  let accepted = @moontin.check_survey_points(terrain, points[:3], 0.01)
+  assert_true(accepted.passed())
+  assert_eq(accepted.passed_count, 3)
+  let rejected = @moontin.check_survey_points(terrain, points[3:], 0.01)
+  assert_false(rejected.passed())
+  assert_eq(rejected.outside_tolerance_count, 2)
+  let exact = @moontin.check_survey_points(
+    terrain,
+    [
+      {
+        id: "zero-tolerance",
+        northing: 0.25,
+        easting: 0.25,
+        elevation: 100.00000000000001,
+      },
+    ],
+    0.0,
+  )
+  assert_eq(exact.outside_tolerance_count, 1)
+}
+
+///|
+test "survey accepts the one-centimeter boundary on a slope" {
+  let source =
+    #|<LandXML xmlns="http://www.landxml.org/schema/LandXML-1.2" version="1.2">
+    #|<Units><Metric linearUnit="meter"/></Units>
+    #|<Surfaces><Surface name="Slope"><Definition surfType="TIN">
+    #|<Pnts><P id="1">0 0 100</P><P id="2">0 1 101</P><P id="3">1 0 102</P></Pnts>
+    #|<Faces><F>1 2 3</F></Faces></Definition></Surface></Surfaces></LandXML>
+  let terrain = @moontin.parse(source)
+  let points : Array[@moontin.SurveyPoint] = [
+    { id: "lower-limit", northing: 0.06, easting: 0.1, elevation: 100.21, },
+    { id: "upper-limit", northing: 0.06, easting: 0.1, elevation: 100.23, },
+    { id: "outside", northing: 0.06, easting: 0.1, elevation: 100.2099, },
+  ]
+  let accepted = @moontin.check_survey_points(terrain, points[:2], 0.01)
+  assert_true(accepted.passed())
+  assert_eq(accepted.passed_count, 2)
+  let rejected = @moontin.check_survey_points(terrain, points[2:], 0.01)
+  assert_false(rejected.passed())
+  assert_eq(rejected.outside_tolerance_count, 1)
+}
+
+///|
+test "survey accepts the one-centimeter boundary near zero on a slope" {
+  let source =
+    #|<LandXML xmlns="http://www.landxml.org/schema/LandXML-1.2" version="1.2">
+    #|<Units><Metric linearUnit="meter"/></Units>
+    #|<Surfaces><Surface name="Slope"><Definition surfType="TIN">
+    #|<Pnts><P id="1">0 0 100</P><P id="2">0 1 101</P><P id="3">1 0 -100</P></Pnts>
+    #|<Faces><F>1 2 3</F></Faces></Definition></Surface></Surfaces></LandXML>
+  let terrain = @moontin.parse(source)
+  let points : Array[@moontin.SurveyPoint] = [
+    { id: "upper-limit", northing: 0.5, easting: 0.01, elevation: 0.02, },
+    { id: "outside", northing: 0.5, easting: 0.01, elevation: 0.0201, },
+  ]
+  let report = @moontin.check_survey_points(terrain, points[:], 0.01)
+  assert_true(report.results[0].status is Passed)
+  assert_true(report.results[1].status is OutsideTolerance)
+}
+
+///|
 test "contour joins adjacent triangles across their shared edge" {
   let xml =
     #|<LandXML xmlns="http://www.landxml.org/schema/LandXML-1.2" version="1.2">

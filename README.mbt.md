@@ -124,6 +124,12 @@ moon run cmd/main -- survey examples/terrain.xml examples/survey-points.json 0.1
 
 测点文件是 JSON 数组，每项包含字符串 `id` 和数值 `northing`、`easting`、`elevation`。容差沿用地形线性单位。若多个可见面覆盖同一测点，所有插值高程都须落在容差内。报告按输入顺序记录每个点的覆盖数、插值范围和偏差最大的面。退出码 `0` 表示全部通过，`1` 表示存在超差或无覆盖测点，`2` 表示输入错误。
 
+容差包含等于阈值的情况。判定会考虑插值和浮点减法的舍入误差，JSON 字段 `max_absolute_error` 记录直接计算的高差。零容差要求计算出的高差为零。用以下斜坡样例复现两个方向的 1 厘米边界，两点均通过，退出码为 `0`。
+
+```sh
+moon run cmd/main -- survey examples/survey-threshold.xml examples/survey-threshold-points.json 0.01 --format json
+```
+
 ## 提取等高线
 
 ```sh
