@@ -24,13 +24,13 @@ moon run cmd/main -- check examples/terrain.xml
 
 ### 在 MoonBit 中使用
 
-在已有 MoonBit 模块中运行 `moon add eisem/moontin` 安装 [Mooncakes 上的 MoonTIN](https://mooncakes.io/docs/eisem/moontin)。在使用它的包的 `moon.pkg` 中加入以下导入。
+在已有 MoonBit 模块中运行 `moon add eisem/moontin` 安装 [Mooncakes 上的 MoonTIN](https://mooncakes.io/docs/eisem/moontin)。本例只在黑盒测试中使用 MoonTIN。在该包的 `moon.pkg` 中用 `for "test"` 限定导入范围，避免普通构建时报未使用导入的警告。
 
 ```mbt nocheck
 ///|
 import {
   "eisem/moontin",
-}
+} for "test"
 ```
 
 将下例保存到该包的 `terrain_test.mbt`，执行 `moon test --target native`。三个顶点依次给出北坐标、东坐标和高程。查询点位于三角形内部，插值高程应为 10.75 米。
