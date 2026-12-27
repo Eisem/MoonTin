@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        toolchain: ["1.0.0-rc1+3c0520448", "latest"]
+        toolchain: ["1.0.0-rc3+59b6157b9", "latest"]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -31,6 +31,8 @@ jobs:
           moon version --all
           moon update
           moon check --target native --warn-list +73
+      - name: Build native CLI
+        run: moon build --target native cmd/main
       - name: Run native tests
         run: moon test --target native
       - uses: actions/setup-node@v4

@@ -2,18 +2,61 @@
 
 MoonTIN 检查 LandXML 1.2 地形曲面的测点引用、投影退化和三角面拓扑。
 
-## 工具链兼容性
+## 安装与构建
 
-MoonTIN 已在 Windows 上用 MoonBit 1.0 RC1（`moonc v1.0.0-rc1+3c0520448`）验证原生库、CLI 和 Mooncakes 打包。Linux CI 分别使用这一固定版本和官方 `latest` 工具链运行相同的原生测试。可用 `moon version --all` 查看本机的编译器版本。
+本项目使用 `moonc 1.0.0-rc3` 或更高版本。Linux CI 同时测试固定的 RC3 构建和官方 `latest` 工具链。
 
-在 Linux 或 macOS 上复现 RC1 环境：
+在已安装 Git 和 C 编译器的 Linux 或 macOS 环境中，执行以下命令即可构建 CLI 并检查随附的地形文件。
 
 ```sh
-curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash -s -- '1.0.0-rc1+3c0520448'
+curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash -s -- '1.0.0-rc3+59b6157b9'
+export PATH="$HOME/.moon/bin:$PATH"
+moon version --all
+git clone https://github.com/Eisem/MoonTin.git
+cd MoonTin
 moon update
+moon check --target native
+moon build --target native cmd/main
+moon run cmd/main -- check examples/terrain.xml
 ```
 
 ## 快速验证
+
+### 在 MoonBit 中使用
+
+在已有 MoonBit 模块中运行 `moon add eisem/moontin` 安装 [Mooncakes 上的 MoonTIN](https://mooncakes.io/docs/eisem/moontin)。在使用它的包的 `moon.pkg` 中加入以下导入。
+
+```mbt nocheck
+///|
+import {
+  "eisem/moontin",
+}
+```
+
+将下例保存到该包的 `terrain_test.mbt`，执行 `moon test --target native`。三个顶点依次给出北坐标、东坐标和高程。查询点位于三角形内部，插值高程应为 10.75 米。
+
+```mbt check
+///|
+test "sample elevation inside a LandXML triangle" {
+  let xml =
+    #|<LandXML xmlns="http://www.landxml.org/schema/LandXML-1.2" version="1.2">
+    #|  <Units><Metric linearUnit="meter"/></Units>
+    #|  <Surfaces><Surface name="Ground"><Definition surfType="TIN">
+    #|    <Pnts>
+    #|      <P id="1">100 200 10</P>
+    #|      <P id="2">100 201 11</P>
+    #|      <P id="3">101 200 12</P>
+    #|    </Pnts>
+    #|    <Faces><F>1 2 3</F></Faces>
+    #|  </Definition></Surface></Surfaces>
+    #|</LandXML>
+  let terrain = @moontin.parse(xml)
+  assert_true(@moontin.validate(terrain).is_empty())
+  let sample = @moontin.sample_elevation(terrain, 100.25, 200.25)
+  assert_eq(sample.hits.length(), 1)
+  assert_eq(sample.hits[0].elevation, 10.75)
+}
+```
 
 ### 在 Node.js 中使用
 
