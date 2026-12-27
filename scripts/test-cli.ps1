@@ -219,7 +219,15 @@ try {
     Assert-Equal ([string]::IsNullOrWhiteSpace($badStream.Stdout)) $true 'Invalid JSONL stdout'
     Assert-Equal ($badStream.Stderr -match 'tolerance must be finite and nonnegative') $true 'Invalid JSONL tolerance'
 
-    Write-Output 'MoonTIN CLI integration checks passed (40 cases).'
+    $boundaryArgs = @('grid-diff', 'examples/terrain.xml', 'examples/terrain-revised.xml', '100', '200.4', '1', '1', '1', '1')
+    $boundary = Invoke-MoonTin ($boundaryArgs + @('0.1', '--format', 'json')) 0
+    $boundaryReport = $boundary.Stdout | ConvertFrom-Json
+    Assert-Equal $boundaryReport.cells[0].change 'within_tolerance' 'Inclusive decimal grid threshold'
+    Assert-Equal $boundaryReport.needs_review $false 'Grid boundary review status'
+    $outside = Invoke-MoonTin ($boundaryArgs + @('0.099999')) 1
+    Assert-Equal ($outside.Stdout -match '1 raised') $true 'Grid above decimal threshold'
+
+    Write-Output 'MoonTIN CLI integration checks passed (42 cases).'
 } finally {
     Remove-Item -LiteralPath $stderrPath, $emptyPath
     Pop-Location

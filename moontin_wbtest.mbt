@@ -102,3 +102,19 @@ test "nonmanifold edge lists other faces and duplicate identifies first face" {
     1, 2,
   ])
 }
+
+///|
+test "projected area includes decimal thresholds at local and survey coordinates" {
+  for origin in [0.0, 1000000.0, 3000000.0] {
+    let terrain = sample_terrain(("01", "2", "3"))
+    let points = terrain.surfaces[0].points
+    points[0] = { ..points[0], northing: origin, easting: origin, }
+    points[1] = { ..points[1], northing: origin, easting: origin + 0.1, }
+    points[2] = { ..points[2], northing: origin + 0.2, easting: origin, }
+    let diagnostics = validate(terrain, area_tolerance=0.01)
+    assert_eq(diagnostics.length(), 1)
+    assert_true(diagnostics[0].rule is DegenerateFace)
+    assert_true(validate(terrain, area_tolerance=0.009999).is_empty())
+    assert_true(validate(terrain).is_empty())
+  }
+}

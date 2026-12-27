@@ -105,6 +105,8 @@ Windows 原生 Release 构建处理 160 × 160 合成网格。输入大小为 1,
 
 ## 比较两版地形
 
+坐标差和网格高差恰好等于容差时均视为通过。投影面积恰好等于面积阈值时视为退化。正阈值判定会考虑浮点舍入误差，零容差仍按计算值严格比较。网格报告保留未经舍入的高差，判断是否超差请使用 `change` 和 `needs_review`。
+
 ```sh
 moon run cmd/main -- diff examples/terrain.xml examples/terrain-revised.xml --format json
 ```

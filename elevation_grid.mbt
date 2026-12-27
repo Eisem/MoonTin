@@ -70,29 +70,46 @@ fn ElevationGridSpec::visit_nodes(
 }
 
 ///|
+// Keep the scale of each extremum separate so an unrelated hit cannot
+// loosen the tolerance at the opposite end of an overlapping interval.
+priv struct GridSample {
+  cell : ElevationGridCell
+  min_scale : Double
+  max_scale : Double
+}
+
+///|
 fn ElevationIndex::sample_grid_cell(
   self : ElevationIndex,
   row : Int32,
   column : Int32,
   northing : Double,
   easting : Double,
-) -> ElevationGridCell {
+) -> GridSample {
   let mut hit_count = 0
   let mut minimum = 0.0
   let mut maximum = 0.0
+  let mut min_scale = 0.0
+  let mut max_scale = 0.0
   if self.root is Some(root) {
-    root.visit_hits(northing, easting, fn(_, elevation) {
-      if hit_count == 0 {
+    root.visit_hits(northing, easting, fn(triangle, elevation) {
+      let scale = triangle.elevation_scale()
+      if hit_count == 0 || elevation < minimum {
         minimum = elevation
+        min_scale = scale
+      } else if elevation == minimum {
+        min_scale = min_scale.min(scale)
+      }
+      if hit_count == 0 || elevation > maximum {
         maximum = elevation
-      } else {
-        minimum = minimum.min(elevation)
-        maximum = maximum.max(elevation)
+        max_scale = scale
+      } else if elevation == maximum {
+        max_scale = max_scale.min(scale)
       }
       hit_count += 1
     })
   }
-  {
+  let cell : ElevationGridCell = {
     row,
     column,
     northing,
@@ -109,6 +126,7 @@ fn ElevationIndex::sample_grid_cell(
       Some(maximum)
     },
   }
+  { cell, min_scale, max_scale, }
 }
 
 ///|
@@ -129,7 +147,7 @@ fn ElevationIndex::visit_valid_grid_cells(
   visit : (ElevationGridCell) -> Unit,
 ) -> Unit raise SamplingError {
   spec.visit_nodes(fn(row, column, northing, easting) {
-    visit(self.sample_grid_cell(row, column, northing, easting))
+    visit(self.sample_grid_cell(row, column, northing, easting).cell)
   })
 }
 

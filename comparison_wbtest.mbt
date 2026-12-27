@@ -47,3 +47,33 @@ test "comparison retains counts when it truncates moved points and changed faces
   let tolerant = compare_terrain(before, after, coordinate_tolerance=0.25).surfaces[0]
   assert_eq(tolerant.moved_point_count, 0)
 }
+
+///|
+test "terrain comparison includes decimal boundaries independently on each axis" {
+  let before = comparison_terrain()
+  let after = comparison_terrain()
+  let points = after.surfaces[0].points
+  for i, p in points {
+    before.surfaces[0].points[i] = {
+      ..p,
+      northing: 100.0 + p.northing,
+      easting: 200.0 + p.easting,
+      elevation: 100.0,
+    }
+    points[i] = before.surfaces[0].points[i]
+  }
+  points[0] = {
+    ..points[0],
+    northing: 100.01,
+    easting: 199.99,
+    elevation: 99.99,
+  }
+  assert_false(
+    compare_terrain(before, after, coordinate_tolerance=0.01).changed(),
+  )
+  assert_true(compare_terrain(before, after).changed())
+  points[0] = { ..points[0], easting: 199.989999, }
+  assert_true(
+    compare_terrain(before, after, coordinate_tolerance=0.01).changed(),
+  )
+}

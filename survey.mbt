@@ -66,15 +66,12 @@ fn SurveyHitAccumulator::observe(
 ) -> Unit {
   let absolute_error = (elevation - point.elevation).abs()
   if !self.outside_tolerance && absolute_error > tolerance {
-    // Interpolation can round at the scale of the vertices even near zero.
-    let scale = point.elevation
-      .abs()
-      .max(triangle.a.elevation.abs())
-      .max(triangle.b.elevation.abs())
-      .max(triangle.c.elevation.abs())
-    let roundoff = scale * (4.0 * 2.220446049250313e-16)
-    self.outside_tolerance = tolerance <= roundoff ||
-      absolute_error - tolerance > roundoff
+    let scale = point.elevation.abs().max(triangle.elevation_scale())
+    self.outside_tolerance = exceeds_tolerance(
+      absolute_error,
+      tolerance,
+      elevation_roundoff(scale),
+    )
   }
   if self.count == 0 {
     self.min_elevation = elevation

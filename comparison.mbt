@@ -181,9 +181,9 @@ fn compare_surface(
         }
       }
       (Some(old), Some(new)) =>
-        if (old.northing - new.northing).abs() > tolerance ||
-          (old.easting - new.easting).abs() > tolerance ||
-          (old.elevation - new.elevation).abs() > tolerance {
+        if coordinate_changed(old.northing, new.northing, tolerance) ||
+          coordinate_changed(old.easting, new.easting, tolerance) ||
+          coordinate_changed(old.elevation, new.elevation, tolerance) {
           moved_point_count += 1
           if budget.keep() {
             moved_points.push({ id, before: old, after: new, })

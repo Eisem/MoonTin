@@ -169,7 +169,9 @@ fn validate_surface(
             let area = projected_area(first, second, third)
             if area.is_nan() || area.is_inf() {
               add(NonFiniteArea, number, ids)
-            } else if area <= area_tolerance {
+            } else if area_within_tolerance(
+                first, second, third, area, area_tolerance,
+              ) {
               add(DegenerateFace, number, ids)
             } else if topology.add_face(face.vertices, face_number, emit_face) {
               geometry.add_face(first, second, third, area)

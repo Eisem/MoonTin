@@ -40,10 +40,12 @@ pub struct ElevationGridDelta {
 
 ///|
 fn compare_grid_cell(
-  before : ElevationGridCell,
-  after : ElevationGridCell,
+  old_sample : GridSample,
+  new_sample : GridSample,
   tolerance : Double,
 ) -> ElevationGridDeltaCell raise SamplingError {
+  let before = old_sample.cell
+  let after = new_sample.cell
   match
     (
       before.min_elevation,
@@ -59,12 +61,22 @@ fn compare_grid_cell(
           "grid elevation change exceeds numeric range at row \{before.row}, column \{before.column}",
         )
       }
-      let change = if minimum > tolerance {
+      let min_outside = exceeds_tolerance(
+        minimum.abs(),
+        tolerance,
+        elevation_roundoff(new_sample.min_scale.max(old_sample.max_scale)),
+      )
+      let max_outside = exceeds_tolerance(
+        maximum.abs(),
+        tolerance,
+        elevation_roundoff(new_sample.max_scale.max(old_sample.min_scale)),
+      )
+      let change = if !min_outside && !max_outside {
+        GridChange::WithinTolerance
+      } else if min_outside && max_outside && minimum > 0.0 {
         GridChange::Raised
-      } else if maximum < -tolerance {
+      } else if min_outside && max_outside && maximum < 0.0 {
         Lowered
-      } else if minimum >= -tolerance && maximum <= tolerance {
-        WithinTolerance
       } else {
         Ambiguous
       }
